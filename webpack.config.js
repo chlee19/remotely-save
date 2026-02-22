@@ -30,6 +30,9 @@ module.exports = {
     libraryTarget: "commonjs",
   },
   plugins: [
+    new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+      resource.request = resource.request.replace(/^node:/, "");
+    }),
     new webpack.DefinePlugin({
       "global.DEFAULT_DROPBOX_APP_KEY": `"${DEFAULT_DROPBOX_APP_KEY}"`,
       "global.DEFAULT_ONEDRIVE_CLIENT_ID": `"${DEFAULT_ONEDRIVE_CLIENT_ID}"`,
@@ -77,7 +80,14 @@ module.exports = {
       },
       {
         test: /\.tsx?$/,
-        use: "ts-loader",
+        use: {
+          loader: "ts-loader",
+          options: {
+            // Local build workaround: upstream currently has type-check issues on newer TS/@types.
+            // We only need transpilation to produce main.js for testing the Dropbox patch.
+            transpileOnly: true,
+          },
+        },
         exclude: /node_modules/,
       },
       {
@@ -94,6 +104,12 @@ module.exports = {
   },
   resolve: {
     extensions: [".tsx", ".ts", ".js"],
+    alias: {
+      "aggregate-error$": path.resolve(
+        __dirname,
+        "src/shims/aggregate-error.ts",
+      ),
+    },
     mainFields: ["browser", "module", "main"],
     fallback: {
       // assert: require.resolve("assert"),
