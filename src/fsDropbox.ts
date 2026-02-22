@@ -31,6 +31,10 @@ export const DEFAULT_DROPBOX_CONFIG: DropboxConfig = {
   credentialsShouldBeDeletedAtTime: 0,
 };
 
+// Local override: let Dropbox API validate names instead of pre-blocking emoji paths.
+// If Dropbox rejects a specific path, the API call will still return an error.
+const ENFORCE_DROPBOX_EMOJI_NAME_BLOCK = false;
+
 const getDropboxPath = (fileOrFolderPath: string, remoteBaseDir: string) => {
   let key = fileOrFolderPath;
   if (fileOrFolderPath === "/" || fileOrFolderPath === "") {
@@ -433,7 +437,10 @@ export class FakeFsDropbox extends FakeFs {
       if (!this.vaultFolderExists) {
         console.info(`remote does not have folder /${this.remoteBaseDir}`);
 
-        if (hasEmojiInText(`/${this.remoteBaseDir}`)) {
+        if (
+          ENFORCE_DROPBOX_EMOJI_NAME_BLOCK &&
+          hasEmojiInText(`/${this.remoteBaseDir}`)
+        ) {
           throw new Error(
             `/${this.remoteBaseDir}: Error: Dropbox does not support emoji in folder names.`
           );
@@ -561,7 +568,7 @@ export class FakeFsDropbox extends FakeFs {
     mtime?: number,
     ctime?: number
   ): Promise<Entity> {
-    if (hasEmojiInText(key)) {
+    if (ENFORCE_DROPBOX_EMOJI_NAME_BLOCK && hasEmojiInText(key)) {
       throw new Error(
         `${key}: Error: Dropbox does not support emoji in file / folder names.`
       );
@@ -623,7 +630,7 @@ export class FakeFsDropbox extends FakeFs {
     ctime: number,
     origKey: string
   ): Promise<Entity> {
-    if (hasEmojiInText(origKey)) {
+    if (ENFORCE_DROPBOX_EMOJI_NAME_BLOCK && hasEmojiInText(origKey)) {
       throw new Error(
         `${origKey}: Error: Dropbox does not support emoji in file / folder names.`
       );
